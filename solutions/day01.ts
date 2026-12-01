@@ -10,4 +10,7 @@ export function solve(input: string) {
 
     console.log("Part 1:");
     console.log(ids_sorted_by_frequency.slice(-3).reduce((prev, curr) => prev * curr, 1))
+
+    console.log("Part 2:");
+    console.log(ids_sorted_by_frequency.slice(0, 3).reduce((prev, curr) => prev * curr, 1))
 }
