@@ -1,0 +1,20 @@
+{
+  "name": "advent-of-code-2026",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.ts",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SamHamamji/advent-of-code-2026.git"
+  },
+  "author": "Sam Hamamji",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/SamHamamji/advent-of-code-2026/issues"
+  },
+  "homepage": "https://github.com/SamHamamji/advent-of-code-2026#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.11"
+  }
+}
