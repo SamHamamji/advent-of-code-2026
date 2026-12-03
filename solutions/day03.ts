@@ -43,6 +43,54 @@ function countSquaresForTopLeft(treeMap: boolean[][], topLeft: Coordinates) {
     return c;
 }
 
+class TiltedSquare {
+    topLeft: Coordinates;
+    offset: [number, number];
+
+    constructor(topLeft: Coordinates, offset: [number, number]) {
+        this.topLeft = topLeft;
+        this.offset = offset;
+    }
+
+    getCorners() {
+        const corners: [number, number][] = [[this.topLeft.x, this.topLeft.y]];
+        corners.push([corners.at(-1)![0] + this.offset[0], corners.at(-1)![1] + this.offset[1]]);
+        corners.push([corners.at(-1)![0] - this.offset[1], corners.at(-1)![1] + this.offset[0]]);
+        corners.push([corners.at(-1)![0] - this.offset[0], corners.at(-1)![1] - this.offset[1]]);
+
+        return corners;
+    }
+
+    cornersAreTrees(treeMap: boolean[][]) {
+        return this.getCorners().map(([x, y]) => treeMap[y][x]).every(Boolean)
+    }
+
+    fitsIn(treeMap: boolean[][]) {
+        return this.getCorners().map(
+            ([x, y]) => y >= 0 && y < treeMap.length && x >= 0 && x < treeMap[0].length
+        ).every(Boolean)
+    }
+}
+
+function countTiltedSquaresForTopLeft(treeMap: boolean[][], topLeft: Coordinates) {
+    let c = 0;
+    let square = new TiltedSquare(topLeft, [1, 0]);
+
+    while (square.fitsIn(treeMap)) {
+        while (square.fitsIn(treeMap)) {
+            if (square.cornersAreTrees(treeMap)) {
+                c++;
+            }
+            square.offset[1]++;
+        }
+
+        square.offset[1] = 0;
+        square.offset[0]++;
+    }
+
+    return c;
+}
+
 export function solve(input: string) {
     const treeMap = input.trim().split("\n").map(
         line => [...line].map(char => char == "#")
@@ -56,4 +104,13 @@ export function solve(input: string) {
 
     console.log("Part 1:");
     console.log(totalSquares);
+
+    const totalTiltedSquares = Array.from({ length: treeMap.length }, (_, y) =>
+        Array.from({ length: treeMap.at(0)!.length }, (_, x) => [x, y] as [number, number])
+    ).flat().map(
+        ([x, y]) => countTiltedSquaresForTopLeft(treeMap, new Coordinates(x, y))
+    ).reduce((sum, value) => sum + value, 0);
+
+    console.log("Part 1:");
+    console.log(totalTiltedSquares);
 }
