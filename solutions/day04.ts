@@ -32,7 +32,7 @@ function getMinimumInstructions(barcode: string) {
 }
 
 export function solve(input: string) {
-    const barcodes = input.trim().split("\n")
+    const barcodes = input.trim().split("\n");
 
     const totalInstructions = barcodes
         .map(getMinimumInstructions)
@@ -40,4 +40,9 @@ export function solve(input: string) {
 
     console.log("Part 1:");
     console.log(totalInstructions);
+
+    const full_barcode = input.replaceAll("\n", "");
+
+    console.log("Part 2:");
+    console.log(getMinimumInstructions(full_barcode));
 }
