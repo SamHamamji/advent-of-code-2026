@@ -104,17 +104,8 @@ class BackspaceCommand extends DivideCommand {
     }
 }
 
-
-
-export function solve(input: string) {
-    const matches = input.trim().match(/\[([^\[\]])*\]\s*/g);
-    if (matches == null) {
-        throw Error("InvalidInput");
-    }
-
+function getReachableValuesPart1(commands: Command[]) {
     const command_num = 3;
-    const commands = matches.map(Command.setupCommand);
-
     let previous_values: number[] = [0];
     const value_set = new Set<number>([0]);
 
@@ -133,8 +124,44 @@ export function solve(input: string) {
         previous_values = new_values;
     }
 
+    return value_set;
+}
+
+function getReachableValuesPart2(commands: Command[]) {
+    let value_queue: number[] = [0];
+    const value_set = new Set<number>([0]);
+
+    while (value_queue.length != 0) {
+        const previous_value = value_queue.pop()!;
+
+        for (const command of commands) {
+            const new_value = command.apply(previous_value);
+
+            if (!value_set.has(new_value) && new_value < 10000) {
+                value_set.add(new_value);
+                value_queue.push(new_value);
+            }
+        }
+    }
+
+    return value_set;
+}
+
+export function solve(input: string) {
+    const matches = input.trim().match(/\[([^\[\]])*\]\s*/g);
+    if (matches == null) {
+        throw Error("InvalidInput");
+    }
+
+    const commands = matches.map(Command.setupCommand);
+
+    const value_set_1 = getReachableValuesPart1(commands);
+
     console.log("Part 1:");
-    console.log(value_set.values().reduce((acc, x) => acc + x, 0));
+    console.log(value_set_1.values().reduce((acc, x) => acc + x, 0));
+
+    const value_set_2 = getReachableValuesPart2(commands);
 
     console.log("Part 2:");
+    console.log(value_set_2.values().reduce((acc, x) => acc + x, 0));
 }
