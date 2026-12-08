@@ -1,3 +1,5 @@
+import { Matrix, pseudoInverse } from "ml-matrix";
+
 class Instruction {
     location: string;
     dependencies: string[];
@@ -21,91 +23,47 @@ class Instruction {
             this.offset = split.at(-3)?.split(",").map(Number) as [number, number];
         }
     }
-
-    toString() {
-        switch (this.type) {
-            case "location":
-                return `Set ${this.location} at ${this.offset}`
-            case "offset":
-                return `Set ${this.location} ${this.offset} from ${this.dependencies}`
-            case "between":
-                return `Set ${this.location} between ${this.dependencies}`
-        }
-    }
 }
-
-function applyInstruction(coordinates: Map<string, [number, number]>, instruction: Instruction) {
-    const unknowns = [instruction.location, ...instruction.dependencies]
-        .filter(location => !coordinates.has(location));
-
-    if (unknowns.length >= 2) {
-        return false;
-    } else if (unknowns.length == 0) {
-        console.log(`Instruction ${instruction} is already satisfied`);
-    }
-
-    console.log(`Applying instruction: ${instruction}`);
-
-    if (instruction.type == "location") {
-        coordinates.set(instruction.location, instruction.offset!);
-    } else if (instruction.type == "offset") {
-        if (unknowns[0] == instruction.location) {
-            const known = coordinates.get(instruction.dependencies[0])!;
-            coordinates.set(instruction.location, [
-                known[0] + instruction.offset![0],
-                known[1] + instruction.offset![1],
-            ]);
-        } else {
-            const known = coordinates.get(instruction.location)!;
-            coordinates.set(instruction.dependencies[0], [
-                known[0] - instruction.offset![0],
-                known[1] - instruction.offset![1],
-            ]);
-        }
-    } else if (instruction.type == "between") {
-        const first = coordinates.get(instruction.dependencies[0]);
-        const second = coordinates.get(instruction.dependencies[1]);
-        const middle = coordinates.get(instruction.location);
-
-        if (middle == undefined) {
-            coordinates.set(instruction.location,
-                [(first![0] + second![0]) / 2, (first![1] + second![1]) / 2],
-            );
-        }
-        if (first == undefined) {
-            coordinates.set(instruction.dependencies[0],
-                [2 * middle![0] - second![0], 2 * middle![1] - second![1]],
-            );
-        }
-        if (second == undefined) {
-            coordinates.set(instruction.dependencies[1],
-                [2 * middle![0] - first![0], 2 * middle![1] - first![1]],
-            );
-        }
-    }
-
-    return true;
-}
-
 
 export function solve(input: string) {
-    const instructions = new Set(
-        input.trim().split("\n").map(text => new Instruction(text))
-    );
-    const coordinates = new Map<string, [number, number]>();
+    const instructions = input.trim().split("\n").map(text => new Instruction(text));
 
-    let updated = true;
-    let i = 0;
-    while (updated) {
-        updated = false;
-        for (const instruction of instructions) {
-            if (applyInstruction(coordinates, instruction)) {
-                instructions.delete(instruction);
-                updated = true;
-            }
+    const vars: string[] = [];
+    const seen = new Set<string>();
+    for (const inst of instructions) {
+        for (const p of [inst.location, ...inst.dependencies]) {
+            if (!seen.has(p)) { seen.add(p); vars.push(p); }
         }
-        console.log(`Iteration ${i++}, ${instructions.size} remaining instructions`);
     }
+    const vid = new Map(vars.map((v, i) => [v, i]));
+
+    const solveAxis = (axis: 0 | 1) => {
+        const A = instructions.map(inst => {
+            const row = Array(vars.length).fill(0);
+            if (inst.type === "location") {
+                row[vid.get(inst.location)!] = 1;
+            } else if (inst.type === "offset") {
+                row[vid.get(inst.location)!] = 1;
+                row[vid.get(inst.dependencies[0])!] = -1;
+            } else {
+                row[vid.get(inst.location)!] = 2;
+                row[vid.get(inst.dependencies[0])!] = -1;
+                row[vid.get(inst.dependencies[1])!] = -1;
+            }
+            return row;
+        });
+        const b = instructions.map(inst => {
+            if (inst.type === "location") return inst.offset![axis];
+            if (inst.type === "offset") return inst.offset![axis];
+            return 0;
+        });
+        return pseudoInverse(new Matrix(A)).mmul(Matrix.columnVector(b)).to1DArray();
+    };
+
+    const xs = solveAxis(0);
+    const ys = solveAxis(1);
+    const coordinates = new Map<string, [number, number]>();
+    vars.forEach((v, i) => coordinates.set(v, [Math.round(xs[i]), Math.round(ys[i])]));
 
     console.log("Part 1:");
     console.log(coordinates.get("SHOVEL")!.join(","));

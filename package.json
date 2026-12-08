@@ -16,5 +16,8 @@
   "homepage": "https://github.com/SamHamamji/advent-of-code-2026#readme",
   "devDependencies": {
     "@types/node": "^26.6.11"
+  },
+  "dependencies": {
+    "ml-matrix": "^6.15.1"
   }
 }
