@@ -26,6 +26,48 @@ class Instruction {
     }
 }
 
+class Range {
+    start: number;
+    end: number;
+
+    constructor(start: number, end = start + 1) {
+        this.start = start;
+        this.end = end;
+    }
+
+    size() {
+        return this.end - this.start
+    }
+
+    contains(n: number) {
+        return this.start <= n && n < this.end;
+    }
+
+    split(instruction: Instruction) {
+        if (instruction.condition_type == "<"
+            && this.contains(instruction.condition_operand - 1)
+            && this.contains(instruction.condition_operand)
+        ) {
+            return [
+                new Range(this.start, instruction.condition_operand),
+                new Range(instruction.condition_operand, this.end),
+            ]
+        }
+
+        if (instruction.condition_type == ">"
+            && this.contains(instruction.condition_operand)
+            && this.contains(instruction.condition_operand + 1)
+        ) {
+            return [
+                new Range(this.start, instruction.condition_operand + 1),
+                new Range(instruction.condition_operand + 1, this.end),
+            ]
+        }
+
+        return [this];
+    }
+}
+
 export function solve(input: string) {
     const instructions = input.trim().split("\n").map(
         line => new Instruction(line)
@@ -46,38 +88,51 @@ export function solve(input: string) {
     console.log("Part 1:");
     console.log(acc);
 
-    let priorSet = new Set([2026]);
+    let ranges: Range[] = [new Range(2026)];
     instructions.toReversed().forEach(i => {
-        const toAdd: number[] = [];
-        const toDelete: number[] = [];
-        priorSet.forEach(element => {
-            if (i.testCondition(element)) {
-                toDelete.push(element);
+        const newRanges: Range[] = [];
+
+        const inv = (element: number) => Number.isNaN(i.operand_1)
+            ? element + (i.operation_type == "+" ? -1 : 1) * i.operand_2
+            : (i.operation_type == "+" ? 1 : -1) * (element - i.operand_1);
+
+        ranges.flatMap(range => range.split(i)).forEach(range => {
+            if (!i.testCondition(range.start)) {
+                newRanges.push(range);
             }
 
-            const previous = Number.isNaN(i.operand_1)
-                ? element + (i.operation_type == "+" ? -1 : 1) * i.operand_2
-                : (i.operation_type == "+" ? 1 : -1) * (element - i.operand_1);
-
-            if (i.testCondition(previous)) {
-                toAdd.push(previous);
+            let [start, end] = [inv(range.start), inv(range.end - 1)]
+                .toSorted((a, b) => a - b);
+            end++;
+            if (i.condition_type == "<") {
+                end = Math.min(i.condition_operand, end);
+            }
+            if (i.condition_type == ">") {
+                start = Math.max(i.condition_operand + 1, start);
+            }
+            if (start < end) {
+                newRanges.push(new Range(start, end));
             }
         });
 
-        for (const element of toDelete) {
-            priorSet.delete(element);
-        }
-        for (const element of toAdd) {
-            priorSet.add(element);
-        }
+        ranges = newRanges.toSorted((a, b) => a.start - b.start).reduce(
+            (acc, range) => {
+                if (acc.length == 0) {
+                    return [range];
+                }
 
-        console.log(`Prior set size: ${priorSet.size}`)
-        if (priorSet.size > 1000000) {
-            console.log("Too expensive, stopping");
-            process.exit(0);
-        }
+                const last = acc[acc.length - 1];
+                if (last.end >= range.start) {
+                    last.end = Math.max(last.end, range.end);
+                } else {
+                    acc.push(range);
+                }
+
+                return acc;
+            }, [] as Range[]
+        );
     });
 
     console.log("Part 2:");
-    console.log(priorSet.size);
+    console.log(ranges.reduce((acc, range) => acc + range.size(), 0));
 }
